@@ -173,5 +173,5 @@ close = "Close"
 
 [try]
 right = "Right."
-wrong = "Not this one. The right answer is lit, here is why:"
+wrong = "Not this one. The answer:"
 show = "Show the answer"
