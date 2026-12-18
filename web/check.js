@@ -94,7 +94,7 @@ function questionView() {
 }
 function scoreOf(left) {
   const good = Q.done.filter(([, ok]) => ok).length, lost = Q.done.filter(([, ok]) => !ok).map(([id]) => id);
-  return `<h2>${esc(Q.done.length ? txt("check.score", { n: good, all: Q.done.length }) : txt("check.skipped", { n: Q.skipped }))}</h2>${Q.skipped && Q.done.length ? `<p>${esc(txt("check.skipped", { n: Q.skipped }) + ". " + txt("check.later"))}</p>` : ""}${!Q.done.length ? "" : lost.length ? `<p>${esc(txt("check.back"))}</p><ul class="lost">${lost.map((id) => { const f = Sec.face(id); return `<li><a href="#${Sec.home(id)}">${esc(f.name)}</a> <span class="small soft">${esc(f.ask)}</span></li>`; }).join("")}</ul>` : `<p>${esc(txt("check.clean"))}</p>`}${Q.exam ? `<p class="small soft">${esc(txt("check.spread"))}</p>` : ""}
+  return `<h2>${esc(Q.done.length ? txt("check.score", { n: good, all: Q.done.length }) : txt("check.skipped", { n: Q.skipped }))}</h2>${Q.done.length ? rrScore(Math.round((100 * good) / Q.done.length)) : ""}${Q.skipped && Q.done.length ? `<p>${esc(txt("check.skipped", { n: Q.skipped }) + ". " + txt("check.later"))}</p>` : ""}${!Q.done.length ? "" : lost.length ? `<p>${esc(txt("check.back"))}</p><ul class="lost">${lost.map((id) => { const f = Sec.face(id); return `<li><a href="#${Sec.home(id)}">${esc(f.name)}</a> <span class="small soft">${esc(f.ask)}</span></li>`; }).join("")}</ul>` : `<p>${esc(txt("check.clean"))}</p>`}${Q.exam ? `<p class="small soft">${esc(txt("check.spread"))}</p>` : ""}
     <p class="tools"><a class="btn main" href="#learn">${esc(txt("learn.title"))}</a>${oldest(knownNow()).some(exists) ? `<button class="btn" data-more>${esc(left ? txt("check.more", { n: left }) : txt("check.again"))}</button>` : ""}</p>`;
 }
 

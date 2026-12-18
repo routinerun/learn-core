@@ -15,7 +15,7 @@ import tomllib
 from pathlib import Path
 
 CORE = Path(__file__).resolve().parent.parent
-SCRIPTS = ["qr", "memory", "text", "vault", "base", "learn", "check", "keep"]     # in this order: each one uses only those before it, and the section's own come after
+SCRIPTS = ["qr", "memory", "text", "vault", "base", "remind", "learn", "routine", "check", "keep"]     # in this order: each one uses only those before it, and the section's own come after
 
 
 def toml(path):
@@ -65,6 +65,17 @@ def say(page, words):
     text = lambda key: html.escape(str(functools.reduce(lambda d, k: d[k], key.split("."), words)))
     page = re.sub(r'data-t-([a-z-]+)="([\w.-]+)"', lambda m: f'{m[0]} {m[1]}="{text(m[2])}"', page)
     return re.sub(r'(<[^>]*\bdata-t="([\w.-]+)"[^>]*>)', lambda m: m[1] + re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text(m[2])), page)
+
+
+def routine(site):
+    """What D.section takes from a section's kb/site.toml: the routine of Routine Run and the reminders. Both optional."""
+    return {"routine": site.get("routine") or None, "reminders": bool(site.get("reminders"))}
+
+
+def worker(out, site):
+    """The service worker of the reminders goes next to the page, so its scope is the section. Only when reminders are on."""
+    if site.get("reminders"):
+        (Path(out) / "sw.js").write_text((CORE / "web" / "sw.js").read_text(encoding="utf-8"), encoding="utf-8")
 
 
 def glue(page, data, scripts, styles):

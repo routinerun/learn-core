@@ -8,12 +8,15 @@
      Sec.question(id)    { name, ask, lead?, text?, figure?(Q), steps: [{ kind: words | pick | order, ... }] }, see check.js
      Sec.home(id)        where to learn it again
      Sec.group(id)       questions of one group are not asked twice in a row
-     Sec.redraw()        draw what is on the screen again after "I know it" */
+     Sec.redraw()        draw what is on the screen again after "I know it"
+     Sec.run(n)          optional: the values of one run of item n in Routine Run, see routine.js
+     Sec.name(group)     optional: the name of an item, for a reminder, see remind.js */
 let mind = null;                                                 // what is known, read once
 const knownNow = () => (mind ??= store.get("known", {}));
 function keepKnown(next, visit = true) {
   store.set("known", mind = next);
   if (visit) store.set("seen", today());
+  remindLater();                                                 // the days of the reminders move with what is known
 }
 addEventListener("storage", (e) => { if (e.key === SECTION + ".known") mind = null; });      // another tab of this page
 

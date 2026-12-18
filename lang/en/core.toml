@@ -144,3 +144,25 @@ now = "today"
 tomorrow = "tomorrow"
 days = { one = "in {n} day", other = "in {n} days" }
 further = "Next"
+
+[rr]
+add = "Add to Routine Run"
+note = "The routine “{name}”: each item becomes a run of its own and asks “Do you remember?” less and less often. Everything works the same without it."
+qr = "Try it without installing: point your iPhone camera here."
+try = "Try it without installing"
+one = "Repeat this in Routine Run"
+first = "First you need the routine “{name}”:"
+newer = "Repeating and saving your score need Routine Run 1.7, in beta now:"
+back = "← Back to Routine Run"
+score = "Save to Routine Run: {n}%"
+
+[remind]
+on = "Remind me in this browser"
+note = "When it is time to recall what you learned, you get a notification. Routine Run's server gets this browser's notification address and the times; the words are kept encrypted and deleted after the last reminder."
+is = "✓ Reminders are on"
+stop = "Turn off"
+denied = "Notifications are blocked in the browser settings."
+off = "Reminders are not available yet."
+failed = "It did not turn on. Check the connection and try again."
+one = "Time to recall: {name}"
+quick = "The check takes a couple of minutes."
