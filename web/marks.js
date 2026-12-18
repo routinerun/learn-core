@@ -28,12 +28,10 @@ const TRIED = {}, TRIES = {};
 function tryFirst(id, pick, body) {
   TRIES[id] = { pick, body };
   const at = TRIED[id], done = at !== undefined, right = done && pick.options[at]?.v === pick.right;
-  const opts = pick.options.map((o, i) => {
-    const cls = !done ? "" : o.v === pick.right ? " main" : i === at ? " miss" : "";
-    return `<button class="btn${cls}" data-try="${esc(id)}" data-at="${i}"${done ? " disabled" : ""}>${o.code ? `<code>${esc(o.code)}</code>` : esc(plain(o.label))}</button>`;
-  }).join("");
+  // Picked, the options give way to the answer: only a wrong pick stays, struck out, so the answer is not far below.
+  const opts = pick.options.map((o, i) => (done && (i !== at || right) ? "" : `<button class="btn${done ? " miss" : ""}" data-try="${esc(id)}" data-at="${i}"${done ? " disabled" : ""}>${o.code ? `<code>${esc(o.code)}</code>` : esc(plain(o.label))}</button>`)).join("");
   const said = !done ? "" : at < 0 ? "" : `<p class="small" role="status"><b>${esc(txt(right ? "try.right" : "try.wrong"))}</b></p>`;
-  return `<div class="try" id="t-${esc(id)}"><div class="options">${opts}</div>${done ? `${said}<div class="after">${body}</div>` : `<p class="small"><button class="linkish" data-try="${esc(id)}" data-at="-1">${esc(txt("try.show"))}</button></p>`}</div>`;
+  return `<div class="try" id="t-${esc(id)}">${opts ? `<div class="options">${opts}</div>` : ""}${done ? `${said}<div class="after">${body}</div>` : `<p class="small"><button class="linkish" data-try="${esc(id)}" data-at="-1">${esc(txt("try.show"))}</button></p>`}</div>`;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-try]");
