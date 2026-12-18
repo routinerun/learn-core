@@ -66,7 +66,7 @@ function stepView(step) {
   return `${step.title === Q.q.ask ? "" : `<h3>${esc(step.title)}</h3>`}<div class="options">${step.options.map((o, i) => `<button class="btn${miss(i)}" data-pick="${i}"${Q.wrong.includes(i) ? " disabled" : ""}><span>${o.code ? `<code>${esc(o.code)}</code>` : o.long ? esc(o.label) : `<b>${esc(o.label)}</b>`}${o.sub ? `<span class="small">${esc(o.sub)}</span>` : ""}</span></button>`).join("")}</div>`;
 }
 // What has been answered already, in a line each.
-const pastView = (q) => q.steps.slice(0, Q.step).filter((s) => s.kind === "pick").map((s) => { const o = s.options.find((x) => x.v === s.right); return `<p class="past">✓ ${s.title === q.ask ? "" : `<span class="soft">${esc(s.title)}:</span> `}${o.code ? `<code>${esc(o.code)}</code>` : `<b>${esc(o.label)}</b>`}${s.why ? `. ${esc(s.why)}` : ""}</p>`; }).join("");
+const pastView = (q) => q.steps.slice(0, Q.step).filter((s) => s.kind === "pick").map((s) => { const o = s.options.find((x) => x.v === s.right); return `<p class="past">✓ ${s.title === q.ask ? "" : `<span class="soft">${esc(s.title)}${/[?:.]$/.test(s.title) ? "" : ":"}</span> `}${o.code ? `<code>${esc(o.code)}</code>` : `<b>${esc(o.label)}</b>`}${s.why ? `. ${esc(s.why)}` : ""}</p>`; }).join("");
 function questionView() {
   const q = Q.q, id = Q.list[Q.i], at = txt("check.at", { n: Q.i + 1, all: Q.list.length }), row = knownNow()[id];
   const words = !Q.over && q.steps[Q.step].kind === "words", step = Q.over ? "" : `<div id="k-step" tabindex="-1">${stepView(q.steps[Q.step])}</div>`;                  // what to look for stands above the text

@@ -1,5 +1,5 @@
 /* The look every section shares: words, controls, a part that folds, the check, the copy and sync. A section adds its own. */
-:root{color-scheme:light dark;
+:root{color-scheme:light dark;--c:var(--memory);
  --bg:light-dark(#ffffff,#16161a);--ink:light-dark(#111114,#f3f3ee);--soft:light-dark(#5b5b63,#b3b3ba);
  --line:light-dark(#dcdce0,#3a3a42);--wash:light-dark(#f3f3f5,#212127);--paper:#ffffff;
  --memory:#ffe600;--monotone:#ff7dbd;--traverse:#4fd3ff;--reuse:#6fe67a;

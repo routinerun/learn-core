@@ -112,7 +112,7 @@ function drawSync() {
   if (!box) return;
   if (!syncable()) return void (box.innerHTML = `<h3>${esc(txt("sync.title"))}</h3><p class="small soft">${esc(txt("sync.file"))} <a href="${D.section.site}/">${esc(D.section.site.replace(/^https?:\/\//, ""))}</a></p>`);
   const errors = { nocode: () => txt("sync.nocode"), badcode: () => txt("sync.badcode"), often: () => txt("sync.often"), offline: () => txt("sync.offline") };
-  const say = S.error ? errors[S.error]() : S.say?.(), privacy = `${D.section.site}${U.lang === langs[0] ? "" : "/" + U.lang}/privacy/`;
+  const say = S.error ? errors[S.error]() : S.say?.(), privacy = D.section.privacy ?? `${D.section.site}${U.lang === langs[0] ? "" : "/" + U.lang}/privacy/`;
   const when = S.when && (Date.now() - S.when < 6e4 ? txt("sync.just") : new Date(S.when).toLocaleString(U.lang, { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }));
   const offer = S.offer && S.offer !== S.code ? `<div class="note"><p>${esc(txt("sync.switch", { code: showCode(S.offer) }))}</p><p><button class="btn main" data-s="take">${esc(txt("sync.go"))}</button></p></div>` : "";
   box.innerHTML = `<h3>${esc(txt("sync.title"))}</h3>` + (!S.code
