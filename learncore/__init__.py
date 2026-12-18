@@ -1,0 +1,86 @@
+"""The build of a section of learn.routinerun.com, the part every section shares.
+
+A section is a folder with:
+  kb/*.toml        facts with no words
+  lang/<code>/     every word of the page, one folder per language; the first in LANGS is built into the markup
+  web/index.html   the page, with holes: /*{{name}}*/ for scripts and styles, /*{{data}}*/null for the data, <!--{{head}}--> for links
+and this folder as core/, a git submodule. The words of core/lang come first, the section's words win.
+Python 3.11 or newer, nothing to install.
+"""
+import functools
+import html
+import json
+import re
+import tomllib
+from pathlib import Path
+
+CORE = Path(__file__).resolve().parent.parent
+SCRIPTS = ["qr", "memory", "base", "learn", "check", "keep"]     # in this order: each one uses only those before it, and the section's own come after
+
+
+def toml(path):
+    return tomllib.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def merge(base, over):
+    """over wins, tables are joined key by key."""
+    out = dict(base)
+    for k, v in over.items():
+        out[k] = merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) and not plural(v) else v
+    return out
+
+
+def plural(v):
+    return isinstance(v, dict) and "other" in v and all(isinstance(x, str) for x in v.values())
+
+
+def languages(root, order):
+    """{lang: {file stem: words}}: core/lang/<lang>/*.toml first, then the section's lang/<lang>/*.toml. page = core + page."""
+    out = {}
+    for lang in order:
+        words = {p.stem: toml(p) for p in sorted((Path(root) / "lang" / lang).glob("*.toml"))}
+        core = {}
+        for p in sorted((CORE / "lang" / lang).glob("*.toml")):
+            core = merge(core, toml(p))
+        words["page"] = merge(core, words.get("page", {}))
+        out[lang] = words
+    return out
+
+
+def check_words(langs):
+    """Every language has every key the first one has. Returns the missing ones, as 'ru: page.check.title'."""
+    def keys(d, at=""):
+        for k, v in d.items():
+            if isinstance(v, dict) and not plural(v):
+                yield from keys(v, f"{at}{k}.")
+            else:
+                yield at + k
+    first, *rest = langs
+    want = set(keys(langs[first]))
+    return [f"{lang}: {key}" for lang in rest for key in sorted(want - set(keys(langs[lang])))]
+
+
+def say(page, words):
+    """Write the main language into the markup, for readers and search engines that do not run scripts."""
+    text = lambda key: html.escape(str(functools.reduce(lambda d, k: d[k], key.split("."), words)))
+    page = re.sub(r'data-t-([a-z-]+)="([\w.-]+)"', lambda m: f'{m[0]} {m[1]}="{text(m[2])}"', page)
+    return re.sub(r'(<[^>]*\bdata-t="([\w.-]+)"[^>]*>)', lambda m: m[1] + re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text(m[2])), page)
+
+
+def glue(page, data, scripts, styles):
+    """Fill the holes: the core's scripts, then the section's, the styles and the data. Every hole must be there once."""
+    parts = {"/*{{core}}*/": "\n".join((CORE / "web" / f"{name}.js").read_text(encoding="utf-8") for name in SCRIPTS),
+             "/*{{style}}*/": (CORE / "web" / "core.css").read_text(encoding="utf-8") + "\n" + "\n".join(Path(s).read_text(encoding="utf-8") for s in styles),
+             "/*{{app}}*/": "\n".join(Path(s).read_text(encoding="utf-8") for s in scripts),
+             "/*{{data}}*/null": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}
+    for hole, text in parts.items():
+        assert page.count(hole) == 1, hole
+        page = page.replace(hole, text)
+    return page
+
+
+def head(site, langs, path=""):
+    """Links to the same page in every language, for search engines."""
+    first = langs[0]
+    links = [f'<link rel="alternate" hreflang="{l}" href="{site}/{"" if l == first else l + "/"}{path}">' for l in langs]
+    return "\n".join([*links, f'<link rel="alternate" hreflang="x-default" href="{site}/{path}">', f'<link rel="canonical" href="{site}/{path}">'])
