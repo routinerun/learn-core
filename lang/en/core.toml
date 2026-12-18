@@ -166,3 +166,12 @@ off = "Reminders are not available yet."
 failed = "It did not turn on. Check the connection and try again."
 one = "Time to recall: {name}"
 quick = "The check takes a couple of minutes."
+
+[ref]
+page = "Open its page"
+close = "Close"
+
+[try]
+right = "Right."
+wrong = "Not this one. The right answer is lit, here is why:"
+show = "Show the answer"

@@ -15,7 +15,7 @@ import tomllib
 from pathlib import Path
 
 CORE = Path(__file__).resolve().parent.parent
-SCRIPTS = ["qr", "memory", "text", "vault", "base", "remind", "learn", "routine", "check", "keep"]     # in this order: each one uses only those before it, and the section's own come after
+SCRIPTS = ["qr", "memory", "text", "vault", "base", "remind", "learn", "marks", "routine", "check", "keep"]     # in this order: each one uses only those before it, and the section's own come after
 
 
 def toml(path):
@@ -65,6 +65,39 @@ def say(page, words):
     text = lambda key: html.escape(str(functools.reduce(lambda d, k: d[k], key.split("."), words)))
     page = re.sub(r'data-t-([a-z-]+)="([\w.-]+)"', lambda m: f'{m[0]} {m[1]}="{text(m[2])}"', page)
     return re.sub(r'(<[^>]*\bdata-t="([\w.-]+)"[^>]*>)', lambda m: m[1] + re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text(m[2])), page)
+
+
+REF = re.compile(r"\[([^\]]+)\]\(([a-z]+)-([\w-]+)\)")
+
+
+def marks(value, at, exists, long=20):
+    """The marks of web/marks.js in every string of value: **strong** and *light* key words, [words](kind-id) links.
+    exists(kind, id) says if a link leads somewhere. Returns what is wrong, one line each.
+    At most one strong mark for every 20 words and one light for every 10; a text of `long` words or more has a strong one."""
+    out = []
+    if isinstance(value, dict):
+        for k, v in value.items():
+            out += marks(v, f"{at}.{k}", exists, long)
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            out += marks(v, f"{at}[{i}]", exists, long)
+    elif isinstance(value, str):
+        for _, kind, name in REF.findall(value):
+            if not exists(kind, name):
+                out.append(f"{at}: a link to {kind}-{name}, which does not exist")
+        rest = REF.sub(r"\1", value)
+        strong = re.findall(r"\*\*[^*]+\*\*", rest)
+        light = re.findall(r"\*[^*]+\*", re.sub(r"\*\*[^*]+\*\*", "", rest))
+        if re.sub(r"\*\*[^*]+\*\*|\*[^*]+\*", "", rest).count("*"):
+            out.append(f"{at}: a * without its pair")
+        words = len(re.sub(r"\*", "", rest).split())
+        if len(strong) > max(1, words // 20):
+            out.append(f"{at}: {len(strong)} strong marks in {words} words, keep at most {max(1, words // 20)}")
+        if len(light) > max(1, words // 10):
+            out.append(f"{at}: {len(light)} light marks in {words} words, keep at most {max(1, words // 10)}")
+        if words >= long and not strong:
+            out.append(f"{at}: {words} words and no **strong** key word")
+    return out
 
 
 def routine(site):
