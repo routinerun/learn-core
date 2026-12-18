@@ -15,7 +15,7 @@ import tomllib
 from pathlib import Path
 
 CORE = Path(__file__).resolve().parent.parent
-SCRIPTS = ["qr", "memory", "base", "learn", "check", "keep"]     # in this order: each one uses only those before it, and the section's own come after
+SCRIPTS = ["qr", "memory", "text", "vault", "base", "learn", "check", "keep"]     # in this order: each one uses only those before it, and the section's own come after
 
 
 def toml(path):

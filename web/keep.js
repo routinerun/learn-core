@@ -2,14 +2,17 @@
    Sec.summary() gives the lines of the copy that a person reads: what is passed, what is open. */
 
 /* ---------- a copy of the progress ---------- */
-const progressNow = () => ({ known: knownNow(), seen: store.get("seen", 0) });
-const emptyCopy = ({ known }) => !Object.keys(known).length;
+// The reader's own records (vault.js) travel with the progress, but only in a section that has them.
+const progressNow = () => { const vault = vaultNow(); return { known: knownNow(), seen: store.get("seen", 0), ...(Object.keys(vault).length ? { vault } : {}) }; };
+const emptyCopy = ({ known, vault }) => !Object.keys(known).length && !Object.keys(vault ?? {}).length;
+// A copy is read by people and assistants: the reader's own records go into it only when they tick the box (#c-vault) for it.
+const copyNow = () => { const { vault, ...now } = progressNow(); return $("c-vault")?.checked && vault ? { ...now, vault } : now; };
 const dateOf = (day) => new Date(day * 864e5).toISOString().slice(0, 10);
 function copyText() {
   const now = progressNow(), { known } = now, lost = Object.keys(known).filter((id) => !knows(known[id]) && exists(id)), firm = oldest(known).filter((id) => known[id].box > 2 && exists(id)).length;
   return [`# ${txt("copy.head", { date: dateOf(today()) })}`, txt("copy.about"), txt("copy.ask"), ...Sec.summary(),
     txt("copy.known", { n: oldest(known).filter(exists).length, firm }), lost.length ? `## ${txt("copy.lost")}\n\n${lost.map((id) => `- ${Sec.face(id).name}: ${Sec.face(id).ask}`).join("\n")}` : "",
-    txt("copy.keep"), JSON.stringify({ [SECTION]: 1, saved: dateOf(today()), ...now })].filter(Boolean).join("\n\n") + "\n";
+    txt("copy.keep"), JSON.stringify({ [SECTION]: 1, saved: dateOf(today()), ...copyNow() })].filter(Boolean).join("\n\n") + "\n";
 }
 function drawCopy() {
   if (!$("c-save")) return;
@@ -27,9 +30,10 @@ function copyMade(text) {
 }
 const copyName = () => `${SECTION}-${dateOf(today())}.txt`;
 let beforeCopy = null;
-function putProgress({ known, seen }) {
+function putProgress({ known, seen, vault }) {
   keepKnown(known, false);
   store.set("seen", seen);
+  if (vault) store.set("vault", vault);
   Sec.redraw();
 }
 function loadCopy(text) {
@@ -77,10 +81,18 @@ const readSync = () => { try { return JSON.parse(localStorage.getItem(CODEKEY)) 
 const S = { code: readSync().code || "", when: readSync().when || 0, busy: false, dirty: false, applying: false, timer: 0, error: "", say: null, sure: false, qr: false, offer: "", maybe: "" };
 const syncable = () => !!D.section.sync && /^https?:$/.test(location.protocol);   // a page saved to disk has no address the server lets in
 const linkOf = (code) => `${D.section.site}/#sync-${code}`;
+// The reader's own records go to the server sealed and come back opened: the server never sees them. A blob this code cannot open
+// stops the meeting (status 0) rather than being written over.
 async function ask(code, method, data, version) {
+  if (data?.vault) data = { ...data, vault: await seal(data.vault, code, SECTION) };
   const r = await fetch(`${D.section.sync}/v1/progress${method === "DELETE" ? "" : "/" + SECTION}`, { method, cache: "no-store", body: data && JSON.stringify(data),
     headers: { authorization: "Sync " + code, ...(data ? { "content-type": "application/json", "if-match": `"${version}"` } : {}) } });
   const body = await r.json().catch(() => ({}));
+  if (body.data?.vault) {
+    const vault = await unseal(body.data.vault, code, SECTION);
+    if (!vault) return { status: 0 };
+    body.data = { ...body.data, vault };
+  }
   return { status: r.status, data: body.data, version: body.version };
 }
 async function syncNow(code = S.code, fresh = false) {
@@ -100,7 +112,7 @@ async function syncNow(code = S.code, fresh = false) {
   if (S.dirty || (S.error && S.code && got.status !== 404)) later(S.error ? 6e4 : 3e3);
 }
 function later(wait = 3e3) { clearTimeout(S.timer); S.timer = setTimeout(syncNow, wait); }
-saved = (key) => { if (S.code && !S.applying && /^(known|seen)$/.test(key)) { S.dirty = true; later(); } };
+saved = (key) => { if (S.code && !S.applying && /^(known|seen|vault)$/.test(key)) { S.dirty = true; later(); } };
 function syncOff() {
   clearTimeout(S.timer);
   Object.assign(S, { code: "", when: 0, error: "", qr: false, sure: false });
@@ -116,7 +128,7 @@ function drawSync() {
   const when = S.when && (Date.now() - S.when < 6e4 ? txt("sync.just") : new Date(S.when).toLocaleString(U.lang, { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }));
   const offer = S.offer && S.offer !== S.code ? `<div class="note"><p>${esc(txt("sync.switch", { code: showCode(S.offer) }))}</p><p><button class="btn main" data-s="take">${esc(txt("sync.go"))}</button></p></div>` : "";
   box.innerHTML = `<h3>${esc(txt("sync.title"))}</h3>` + (!S.code
-    ? `<p>${esc(txt("sync.note"))}</p><p class="small soft">${esc(txt("sync.what"))} <a href="${privacy}">${esc(txt("sync.privacy"))}</a></p>
+    ? `<p>${esc(txt("sync.note"))}</p><p class="small soft">${esc(txt("sync.what"))}${D.section.vault ? " " + esc(txt("sync.sealed")) : ""} <a href="${privacy}">${esc(txt("sync.privacy"))}</a></p>
       <p class="tools"><button class="btn main" data-s="new"${S.busy ? " disabled" : ""}>${esc(txt("sync.on"))}</button></p>
       <details${S.error === "nocode" || S.error === "badcode" ? " open" : ""}><summary>${esc(txt("sync.have"))}</summary>
         <p class="tools"><input id="s-key" class="synccode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX" aria-label="${esc(txt("sync.enter"))}"><button class="btn" data-s="join">${esc(txt("sync.join"))}</button></p></details>`

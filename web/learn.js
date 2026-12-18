@@ -37,6 +37,13 @@ function mark(ids, on) {
   keepKnown(next);
 }
 
+// The section changed what these are checked against: they start over from the first gap. What is not known stays as it is.
+function restartKnown(ids) {
+  const next = { ...knownNow() };
+  for (const id of ids) if (next[id]) next[id] = restart(next[id], today());
+  keepKnown(next, false);
+}
+
 /* the two small buttons under everything that has an address */
 const keepInner = (id) => esc(knows(knownNow()[id]) ? txt("know.yes") : txt("know.mark"));
 const keepButton = (id) => `<button data-keep="${id}" aria-pressed="${knows(knownNow()[id])}">${keepInner(id)}</button>`;

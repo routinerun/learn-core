@@ -19,6 +19,8 @@ function recall(row, good, today, pace = "even") {
   const waited = today - row.due + REST[row.box], box = Math.min(Math.max(row.box + JUMP[pace], pace === "slow" ? 0 : REST.findLastIndex((days) => days <= waited)), REST.length - 1);
   return { box, due: today + REST[box] };
 }
+// What it is checked against has changed, such as the numbers of the reader's own story: what is known starts over from the first gap.
+const restart = (row, today) => (knows(row) ? { box: 0, due: today + REST[0] } : row);
 
 // The order of questions: no group twice in a row if that can be helped.
 function mixed(ids, group) {
@@ -74,7 +76,19 @@ function readCopy(text, key) {
   if (!raw) return null;
   const fits = (row) => !!row && (row.box === -1 || whole(row.box, REST.length - 1)) && whole(row.due, 1e5);
   const known = Object.fromEntries(Object.entries(raw.known && typeof raw.known === "object" ? raw.known : {}).filter(([id, row]) => CARD.test(id) && fits(row)).map(([id, { box, due }]) => [id, { box, due }]));
-  return { known, seen: whole(raw.seen, 1e5) ? raw.seen : 0 };
+  return { known, seen: whole(raw.seen, 1e5) ? raw.seen : 0, ...(raw.vault ? { vault: vaultRows(raw.vault) } : {}) };
+}
+
+/* The reader's own records, such as their stories: { id: { at, v } }. at = when it was changed last, in ms; v = null once it was deleted,
+   so that another device learns it. Only a section that has them keeps them; see vault.js for how they travel. */
+const VAULT_ID = /^[a-z0-9][\w-]{0,80}$/;
+const vaultRows = (x) => Object.fromEntries(Object.entries(x && typeof x === "object" && !Array.isArray(x) ? x : {})
+  .filter(([id, r]) => VAULT_ID.test(id) && r && typeof r === "object" && Number.isSafeInteger(r.at) && r.at >= 0 && "v" in r).map(([id, r]) => [id, { at: r.at, v: r.v }]));
+function joinVault(mine = {}, theirs = {}) {
+  const vault = { ...mine };
+  let took = 0;
+  for (const [id, r] of Object.entries(theirs)) if (!vault[id] || r.at > vault[id].at) { vault[id] = r; took++; }
+  return { vault, took };
 }
 
 // Nothing is lost: of two answers the later one stays.
@@ -82,7 +96,8 @@ function joinCopy(mine, theirs) {
   const day = (row) => row.due - (REST[row.box] ?? 0), known = { ...mine.known };
   let took = 0;
   for (const [id, row] of Object.entries(theirs.known)) if (!known[id] || day(row) > day(known[id])) { known[id] = row; took++; }
-  return { known, seen: Math.max(mine.seen, theirs.seen), took };
+  const own = mine.vault || theirs.vault ? joinVault(mine.vault, theirs.vault) : null;
+  return { known, seen: Math.max(mine.seen, theirs.seen), ...(own ? { vault: own.vault } : {}), took: took + (own?.took ?? 0) };
 }
 
 /* Sync: one progress on every device under a code, with no account. The server keeps versions; the page joins. */
@@ -105,11 +120,11 @@ async function meet(mine, ask, read, fresh = false) {
     const theirs = got.status === 200 ? read(got.data) : null;
     const all = theirs ? joinCopy(mine, theirs) : { ...mine, took: 0 };
     if (theirs && !joinCopy(theirs, all).took && theirs.seen >= all.seen) return { status: 200, all, version: got.version };
-    const put = await ask("PUT", { known: all.known, seen: all.seen }, got.status === 200 ? got.version : 0);
+    const put = await ask("PUT", { known: all.known, seen: all.seen, ...(all.vault ? { vault: all.vault } : {}) }, got.status === 200 ? got.version : 0);
     if (put.status === 200) return { status: 200, all, version: put.version };
     if (put.status !== 409) return { status: put.status };
     mine = all;                                                    // somebody wrote first: what was joined stays, and the next round adds theirs
   }
   return { status: 409 };
 }
-if (typeof module !== "undefined") module.exports = { recall, sitting, exam, longAway, spread, mixed, knows, dayOf, REST, SIZE, readCopy, joinCopy, newCode, readCode, showCode, meet };
+if (typeof module !== "undefined") module.exports = { recall, restart, vaultRows, joinVault, sitting, exam, longAway, spread, mixed, knows, dayOf, REST, SIZE, readCopy, joinCopy, newCode, readCode, showCode, meet };

@@ -75,3 +75,8 @@ footer{border-top:2px solid var(--ink);padding-block:28px 36px;margin-top:24px}
 .options code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.options .btn.miss:disabled{opacity:1;cursor:auto}.options .btn.miss img{opacity:.4}
 mark.w{background:var(--memory);color:#111114;padding:.1em .15em;border-radius:3px}
 main>section{display:none}main>section.on{display:block}
+.answer{min-height:44px;font-size:17px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);width:min(16em,100%)}
+.talk{font-family:var(--code);font-size:44px;font-weight:700;margin:14px 0 4px}
+.reveal{border-left:4px solid var(--c);padding:4px 0 4px 14px;margin:14px 0}.reveal p{margin:.3em 0}
+.ticks{display:grid;gap:8px;margin:10px 0}.ticks label{display:flex;gap:10px;align-items:flex-start;min-height:32px;cursor:pointer}.ticks input{width:20px;height:20px;flex:none;margin-top:2px}
+.miss-note{color:var(--soft)}
