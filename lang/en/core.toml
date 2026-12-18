@@ -56,7 +56,7 @@ empty = "This part is empty."
 share = "This part takes {n}% of the words, {least}–{most}% is usual."
 words = "{n} words. {least}–{most} fit into two minutes."
 we = "\"We\" {we} times, \"I\" {me}. Say what you did yourself."
-private = "This looks like a {what}: {text}. Say who and what by their role, not by their name."
+private = "This looks like {what}: {text}. Say who and what by their role, not by their name."
 
 [copy]
 title = "Your progress"
