@@ -31,7 +31,7 @@ function tick() {
   }, 1000);
 }
 
-const Q = { scope: null, list: [], i: 0, exam: false, done: [], q: null, step: 0, hits: 0, misses: 0, time: 0, over: null, found: [], wrong: [], other: [], asked: [], skipped: 0, talk: null, told: false, tries: 0 };
+const Q = { scope: null, list: [], i: 0, exam: false, done: [], q: null, step: 0, hits: 0, misses: 0, time: 0, over: null, found: [], used: [], wrong: [], other: [], asked: [], skipped: 0, talk: null, told: false, tries: 0 };
 // scope = the addresses to ask from, for a check of one item or one pattern. Without it: what is due, and when nothing is, what waits the longest.
 function startCheck(scope = null) {
   const known = Object.fromEntries(Object.entries(knownNow()).filter(([id]) => exists(id))), away = !scope && longAway(known, store.get("seen", 0), today());
@@ -41,7 +41,7 @@ function startCheck(scope = null) {
   openQuestion();
 }
 function openQuestion() {
-  Object.assign(Q, { lang: U.lang, q: Q.list[Q.i] ? Sec.question(Q.list[Q.i]) : null, step: 0, hits: 0, misses: 0, time: 0, over: null, found: [], wrong: [], other: [], talk: null, told: false, tries: 0 });
+  Object.assign(Q, { lang: U.lang, q: Q.list[Q.i] ? Sec.question(Q.list[Q.i]) : null, step: 0, hits: 0, misses: 0, time: 0, over: null, found: [], used: [], wrong: [], other: [], talk: null, told: false, tries: 0 });
   tick();
 }
 const share = () => Math.round((100 * Q.hits) / Math.max(1, Q.hits + Q.misses));
@@ -81,7 +81,7 @@ function stepView(step) {
     return `${head}<p>${esc(txt("check.aloud", { time: clock(seconds) }))}</p><p class="tools"><button class="btn main" data-aloud="go">${esc(txt("check.aloudgo"))}</button></p>`;
   }
   if (step.kind === "words") return `${step.title && step.title !== Q.q.ask ? `<h3>${esc(step.title)}</h3>` : ""}<p><b>${esc(txt("check.words"))}</b></p><p class="small soft">${esc(txt("check.left", { n: step.need - Q.found.length }))}</p>`;
-  if (step.kind === "order") return `<h3>${esc(step.title)}</h3>${Q.found.length ? `<ol class="steps-how">${Q.found.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}<div class="options">${step.options.map((o, i) => (Q.found.includes(o) ? "" : `<button class="btn${Q.wrong.includes(i) ? (step.right.includes(o) ? " later" : " miss") : ""}" data-pick="${i}"><span>${esc(o)}${Q.wrong.includes(i) && step.right.includes(o) ? `<span class="small">${esc(txt("check.notyet"))}</span>` : ""}</span></button>`)).join("")}</div>`;
+  if (step.kind === "order") return `<h3>${esc(step.title)}</h3>${Q.found.length ? `<ol class="steps-how">${Q.found.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}<div class="options">${step.options.map((o, i) => (Q.used.includes(i) ? "" : `<button class="btn${Q.wrong.includes(i) ? (step.right.includes(o) ? " later" : " miss") : ""}" data-pick="${i}"><span>${esc(o)}${Q.wrong.includes(i) && step.right.includes(o) ? `<span class="small">${esc(txt("check.notyet"))}</span>` : ""}</span></button>`)).join("")}</div>`;
   return `${step.title === Q.q.ask ? "" : `<h3>${esc(step.title)}</h3>`}<div class="options">${step.options.map((o, i) => `<button class="btn${miss(i)}" data-pick="${i}"${Q.wrong.includes(i) ? " disabled" : ""}><span>${o.code ? `<code>${esc(o.code)}</code>` : o.long ? esc(o.label) : `<b>${esc(o.label)}</b>`}${o.sub ? `<span class="small">${esc(o.sub)}</span>` : ""}</span></button>`).join("")}</div>`;
 }
 // What has been answered already, in a line each.
@@ -123,8 +123,10 @@ function pressAloud(step, what) {
 function pressOption(step, i) {
   if (Q.wrong.includes(i) && step.kind !== "order") return false;
   if (step.kind === "order") {
+    // By the place of the option, not its text: a sentence with the same word twice has two options of one text.
+    if (Q.used.includes(i)) return false;
     if (step.options[i] !== step.right[Q.found.length]) { Q.misses++; Q.wrong = [i]; return false; }
-    Q.found.push(step.options[i]); Q.hits++; Q.wrong = [];
+    Q.found.push(step.options[i]); Q.used.push(i); Q.hits++; Q.wrong = [];
     return Q.found.length === step.right.length;
   }
   if (step.options[i].v === step.right) { Q.hits++; return true; }
@@ -133,7 +135,7 @@ function pressOption(step, i) {
 }
 function press(done) {
   if (!done) return;
-  Object.assign(Q, { step: Q.step + 1, found: [], wrong: [], other: [], talk: null, told: false, tries: 0 });
+  Object.assign(Q, { step: Q.step + 1, found: [], used: [], wrong: [], other: [], talk: null, told: false, tries: 0 });
   if (Q.step < Q.q.steps.length) return;
   const id = Q.list[Q.i], good = share() >= PASS, pace = paceOf(Q.q, Q.time), ahead = knownNow()[id]?.due > today();
   keepKnown({ ...knownNow(), [id]: recall(knownNow()[id], good, today(), pace) }, !Q.exam);

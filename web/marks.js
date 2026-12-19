@@ -1,7 +1,7 @@
 /* Marks inside the texts of a section, one rule for every section:
-     **words**          a key word that matters most: a strong underline. The number, the deciding fact, the result.
-     *words*            a key word that matters less: a light underline. What helps to follow, not what to remember.
-     [words](kind-id)   a link to a card that has an address (Sec.face(id)): a tap opens the card over the page.
+     **words**          a key word that matters most: a 2px underline and semibold. The number, the deciding fact, the result.
+     *words*            a key word that matters less: a thin dotted underline. What helps to follow, not what to remember.
+     [words](kind-id)   a link to a card that has an address (Sec.face(id)), a yellow line: a tap opens the card over the page.
    say(t) draws them, plain(t) takes them away (for options of a question and anything else that is not read as a text).
    And a question that is shown with its answer asks first: tryFirst(id, pick, body) shows the options, the answer after a pick. */
 const MARK_REF = /\[([^\]]+)\]\(([a-z]+-[\w-]+)\)/g, MARK_STRONG = /\*\*([^*]+)\*\*/g, MARK_LIGHT = /\*([^*]+)\*/g;
