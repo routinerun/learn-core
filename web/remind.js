@@ -4,14 +4,14 @@
    Nothing goes to the relay before the reader presses the button. Off unless D.section.reminders is true.
    The page places <div id="remind" class="remind" hidden></div> and calls drawRemind(); the build puts web/sw.js next to the page
    (learncore.worker). Sec.name(group), if the section has it, names an item in the reminder. */
-const RELAY = "https://api.routinerun.com", WORKER = "./sw.js", REMIND_AT = 10;   // one reminder a day at most, at 10:00 local time
+const REMIND_RELAY = "https://api.routinerun.com", REMIND_WORKER = "./sw.js", REMIND_AT = 10;   // one reminder a day at most, at 10:00 local time
 const RM = { on: false, busy: false, said: "", gone: false, timer: 0 };
 function canRemind() {
   return !!D.section.reminders && isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && Notification.permission !== "denied";
 }
 
 // The whole list, every time: one reminder for every day of the next 30 on which something comes due. It says all that is due by then.
-function upcoming() {
+function remindList() {
   const known = knownNow(), day = today(), due = oldest(known).filter(exists).map((id) => [id, Math.max(known[id].due, day)]);
   const days = [...new Set(due.map(([, at]) => at))].filter((at) => at <= day + 30 && !(at === day && new Date().getHours() >= REMIND_AT));
   const nameOf = (g) => Sec.name?.(g) ?? "";
@@ -29,35 +29,35 @@ function upcoming() {
   });
 }
 
-async function subscription() {
-  const registration = await navigator.serviceWorker.getRegistration(WORKER);
+async function remindSubscription() {
+  const registration = await navigator.serviceWorker.getRegistration(REMIND_WORKER);
   return registration && registration.pushManager.getSubscription();
 }
 async function remindSend(sub, list) {
   try {
     // text/plain, so the browser sends it without a preflight
-    const r = await fetch(RELAY + "/v1/push/reminders", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ subscription: sub.toJSON(), reminders: list.slice(0, 30) }) });
+    const r = await fetch(REMIND_RELAY + "/v1/push/reminders", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ remindSubscription: sub.toJSON(), reminders: list.slice(0, 30) }) });
     return r.ok;
   } catch { return false; }
 }
-const keyBytes = (key) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (key.length % 4)) % 4)), (c) => c.charCodeAt(0));
+const remindKey = (key) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (key.length % 4)) % 4)), (c) => c.charCodeAt(0));
 
 async function remindOn() {
   // The first thing after the press: a browser asks for permission only in answer to one.
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return Object.assign(RM, { busy: false, said: permission === "denied" ? txt("remind.denied") : "", gone: permission === "denied" });
-  const key = await fetch(RELAY + "/v1/push/key").then((r) => (r.ok ? r.json() : null), () => null);
+  const key = await fetch(REMIND_RELAY + "/v1/push/key").then((r) => (r.ok ? r.json() : null), () => null);
   if (!key?.key) return Object.assign(RM, { busy: false, said: txt("remind.off"), gone: true });
   try {
-    const registration = await navigator.serviceWorker.register(WORKER);
+    const registration = await navigator.serviceWorker.register(REMIND_WORKER);
     await navigator.serviceWorker.ready;
-    const sub = (await registration.pushManager.getSubscription()) || (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key.key) }));
-    const sent = await remindSend(sub, upcoming());
+    const sub = (await registration.pushManager.getSubscription()) || (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: remindKey(key.key) }));
+    const sent = await remindSend(sub, remindList());
     return Object.assign(RM, { busy: false, on: sent, said: sent ? "" : txt("remind.failed") });
   } catch { return Object.assign(RM, { busy: false, said: txt("remind.failed") }); }
 }
 async function remindOff() {
-  const sub = await subscription().catch(() => null);
+  const sub = await remindSubscription().catch(() => null);
   if (sub) { await remindSend(sub, []); await sub.unsubscribe().catch(() => {}); }
   Object.assign(RM, { busy: false, on: false, said: "" });
 }
@@ -65,7 +65,7 @@ async function remindOff() {
 function remindLater() {
   if (!RM.on) return;
   clearTimeout(RM.timer);
-  RM.timer = setTimeout(async () => { const sub = await subscription().catch(() => null); if (sub) remindSend(sub, upcoming()); }, 4000);
+  RM.timer = setTimeout(async () => { const sub = await remindSubscription().catch(() => null); if (sub) remindSend(sub, remindList()); }, 4000);
 }
 
 function drawRemind() {
@@ -85,4 +85,4 @@ document.addEventListener("click", async (e) => {
   drawRemind();
 });
 // Is it on? The browser knows that by itself: nothing is asked of the relay.
-if (canRemind() && Notification.permission === "granted") subscription().then((sub) => { if (sub) { RM.on = true; drawRemind(); remindLater(); } }, () => {});
+if (canRemind() && Notification.permission === "granted") remindSubscription().then((sub) => { if (sub) { RM.on = true; drawRemind(); remindLater(); } }, () => {});
