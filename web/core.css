@@ -89,8 +89,8 @@ main>section{display:none}main>section.on{display:block}
 .remind{margin-top:18px;max-width:40em}.remind .linkish{border:0;background:none;padding:0;min-height:44px;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 
 /* marks inside texts: two levels of key words, links to cards; a question that asks before it shows the answer */
-u.k1{text-decoration:underline 2.5px var(--ink);text-underline-offset:3px;text-decoration-skip-ink:none}
-u.k2{text-decoration:underline 1px var(--soft);text-underline-offset:3px}
+u.k1{text-decoration:underline 3px var(--ink);text-underline-offset:3px;text-decoration-skip-ink:none;font-weight:600}
+u.k2{text-decoration:underline 1px color-mix(in srgb,var(--soft) 70%,transparent);text-underline-offset:4px}
 a.ref{color:inherit;text-decoration:none;border-bottom:2px dotted var(--soft);cursor:pointer}a.ref:hover{border-bottom-color:var(--ink)}
 dialog.pop{max-width:min(560px,92vw);border:2px solid var(--ink);border-radius:16px;padding:18px 20px;background:var(--bg);color:var(--ink)}
 dialog.pop::backdrop{background:rgba(0,0,0,.45)}dialog.pop .close{float:right;min-height:36px}dialog.pop img{max-width:180px}dialog.pop .keeps a{color:inherit}
